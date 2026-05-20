@@ -1,0 +1,334 @@
+CRITICAL INSTRUCTION:
+
+You are NOT designing a new app.
+You are NOT creating a new layout.
+You are NOT improvising the interface.
+
+Your ONLY goal is to recreate the uploaded UI mockups as closely and accurately as possible.
+
+The uploaded images are the PRIMARY SOURCE OF TRUTH for:
+- layout,
+- spacing,
+- composition,
+- colors,
+- gradients,
+- mascot design,
+- typography hierarchy,
+- card design,
+- navigation,
+- icon placement,
+- shadows,
+- glow effects,
+- dark mode,
+- light mode,
+- and overall emotional atmosphere.
+
+DO NOT redesign the interface.
+DO NOT simplify the UI.
+DO NOT use generic dashboard layouts.
+DO NOT replace the visual identity with standard Tailwind components.
+
+The final result must look ALMOST IDENTICAL to the uploaded reference mockups.
+
+--------------------------------------------------
+PROJECT OVERVIEW
+--------------------------------------------------
+
+Create a mobile-first healthcare web application called “Dosi”.
+
+Dosi is an emotional medication assistant focused on:
+- medication adherence,
+- accessibility,
+- low literacy users,
+- elderly users,
+- cognitive accessibility,
+- emotional healthcare support.
+
+The interface must feel:
+- calming,
+- magical,
+- emotional,
+- soft,
+- premium,
+- futuristic,
+- friendly,
+- supportive.
+
+The design must replicate the uploaded mockups with maximum visual fidelity.
+
+--------------------------------------------------
+TECH STACK
+--------------------------------------------------
+
+Use:
+- React
+- TailwindCSS
+- Framer Motion
+
+Build ONLY the frontend UI mockup first.
+
+DO NOT focus on backend complexity.
+DO NOT prioritize app architecture over visuals.
+
+The MOST IMPORTANT objective is visual fidelity to the uploaded mockups.
+
+--------------------------------------------------
+MAIN VISUAL STYLE
+--------------------------------------------------
+
+The application MUST include:
+
+- soft lavender backgrounds,
+- dreamy gradients,
+- deep purple night mode,
+- glowing pink/purple buttons,
+- oversized rounded corners,
+- layered cards,
+- subtle glassmorphism,
+- blur effects,
+- floating UI,
+- soft shadows,
+- smooth spacing,
+- emotional mascot illustrations,
+- premium mobile app aesthetics.
+
+The UI should feel like:
+- a premium Dribbble concept,
+- an Apple-quality healthcare app,
+- a modern emotional companion.
+
+NOT:
+- a SaaS dashboard,
+- admin panel,
+- generic medical app,
+- flat material UI.
+
+--------------------------------------------------
+LIGHT MODE (DEFAULT)
+--------------------------------------------------
+
+The light mode should EXACTLY match the uploaded references:
+- soft white/lavender background,
+- purple gradients,
+- pink accents,
+- subtle shadows,
+- soft friendly atmosphere.
+
+--------------------------------------------------
+DARK MODE
+--------------------------------------------------
+
+Include a dark mode toggle button exactly like the mockups.
+
+Dark mode must include:
+- deep purple background,
+- dreamy night gradients,
+- glowing UI elements,
+- starry subtle atmosphere,
+- neon purple highlights,
+- smooth transition animations.
+
+--------------------------------------------------
+HOME SCREEN
+--------------------------------------------------
+
+Recreate the exact composition from the uploaded mockups.
+
+Include:
+
+TOP SECTION:
+- Dosi logo on top-left
+- theme toggle buttons on top-right
+- greeting:
+  “Olá, Melinda!”
+  “Vamos cuidar da sua saúde hoje.”
+
+- floating purple mascot assistant
+
+MAIN MEDICATION CARD:
+- “Próxima dose”
+- large “22:00”
+- medication name
+- dosage text
+- pill illustration
+- purple gradient “Ouvir instruções” button
+- pink gradient “Já tomei esta dose” button
+
+The buttons must:
+- match the exact size and proportions from the mockup,
+- have soft gradients,
+- rounded corners,
+- glow effects,
+- tap animations.
+
+The “Já tomei esta dose” button must:
+- animate on click,
+- show check confirmation,
+- update progress,
+- feel rewarding and emotional.
+
+PROGRESS CARD:
+- recreate the same progress card from the mockup,
+- percentage circle,
+- progress bar,
+- remaining doses text.
+
+BOTTOM NAVIGATION:
+Recreate the floating rounded navigation bar exactly like the reference.
+
+Include:
+- Início
+- Medicamentos
+- Voice Assistant button in center
+- Histórico
+- Perfil
+
+The center microphone button must:
+- be larger,
+- highlighted,
+- glowing,
+- floating.
+
+--------------------------------------------------
+MEDICATIONS SCREEN
+--------------------------------------------------
+
+Recreate the exact medications timeline screen from the mockups.
+
+Include:
+- time labels,
+- medication cards,
+- medication icons,
+- dosage,
+- status indicators,
+- circular check buttons.
+
+The check buttons must:
+- animate,
+- visually confirm medication intake,
+- sync with progress,
+- smoothly transition.
+
+Include the large bottom button:
+“Ouvir todas as doses”
+
+--------------------------------------------------
+MEDICATION DETAILS SCREEN
+--------------------------------------------------
+
+Recreate the exact details layout.
+
+Include:
+- large centered pill illustration,
+- medication title,
+- dosage,
+- instruction cards,
+- speaker buttons,
+- icons,
+- rounded cards,
+- gradients.
+
+Instruction cards:
+- “Como tomar”
+- “Melhor horário”
+- “Atenção”
+
+Each card must include:
+- playback icon,
+- smooth hover/tap animations.
+
+--------------------------------------------------
+TELEMEDICINE SCREEN
+--------------------------------------------------
+
+Recreate the telemedicine screen exactly like the mockup.
+
+Include:
+- doctor illustration,
+- consultation card,
+- video consultation options,
+- support text,
+- purple/pink CTA button.
+
+The layout should feel:
+- friendly,
+- calm,
+- accessible for elderly users.
+
+--------------------------------------------------
+HISTORY SCREEN
+--------------------------------------------------
+
+Recreate the exact history screen.
+
+Include:
+- completed medications,
+- pending medications,
+- rounded cards,
+- clean timeline,
+- status indicators,
+- “Ver relatório” button.
+
+--------------------------------------------------
+MASCOT
+--------------------------------------------------
+
+The mascot is ESSENTIAL.
+
+Create the same cute purple medication-drop mascot shown in the mockups.
+
+The mascot must:
+- float gently,
+- blink,
+- react emotionally,
+- sleep during night mode,
+- celebrate completed doses,
+- feel comforting and friendly.
+
+--------------------------------------------------
+ANIMATIONS
+--------------------------------------------------
+
+Use Framer Motion to recreate:
+- floating animations,
+- breathing glow,
+- soft transitions,
+- pulse effects,
+- smooth dark/light transitions,
+- button tap feedback,
+- progress animations,
+- card transitions.
+
+Animations should feel:
+- soft,
+- premium,
+- calming,
+- fluid.
+
+--------------------------------------------------
+SPACING + COMPONENTS
+--------------------------------------------------
+
+Follow the uploaded mockups VERY closely.
+
+Replicate:
+- card spacing,
+- button sizes,
+- typography scale,
+- component proportions,
+- icon sizes,
+- mascot placement,
+- navigation spacing,
+- padding,
+- rounded corners,
+- overall visual balance.
+
+DO NOT invent new layouts.
+
+--------------------------------------------------
+FINAL IMPORTANT RULE
+--------------------------------------------------
+
+ALL interface text MUST be written in PORTUGUESE.
+
+The final UI should visually match the uploaded mockups as closely as possible.
