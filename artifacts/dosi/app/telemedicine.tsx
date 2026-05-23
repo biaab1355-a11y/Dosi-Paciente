@@ -1,7 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
+  Animated,
   Image,
   Platform,
   ScrollView,
@@ -11,47 +12,52 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 
-import { GlowButton } from "@/components/GlowButton";
+import { useSpeechContext } from "@/context/SpeechContext";
 import { useColors } from "@/hooks/useColors";
-
-interface ServiceCardProps {
-  icon: keyof typeof Feather.glyphMap;
-  title: string;
-  subtitle: string;
-}
-
-function ServiceCard({ icon, title, subtitle }: ServiceCardProps) {
-  const colors = useColors();
-  return (
-    <View
-      style={[
-        styles.serviceCard,
-        {
-          backgroundColor: colors.card,
-          shadowColor: colors.cardShadow,
-        },
-      ]}
-    >
-      <View style={[styles.serviceIcon, { backgroundColor: colors.secondary }]}>
-        <Feather name={icon} size={20} color={colors.purple} />
-      </View>
-      <View style={styles.serviceText}>
-        <Text style={[styles.serviceTitle, { color: colors.foreground }]}>
-          {title}
-        </Text>
-        <Text style={[styles.serviceSubtitle, { color: colors.mutedForeground }]}>
-          {subtitle}
-        </Text>
-      </View>
-    </View>
-  );
-}
 
 export default function TelemedicineScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { speak } = useSpeechContext();
   const topPad = Platform.OS === "web" ? 67 : insets.top + 8;
+
+  const [consultationState, setConsultationState] = useState<
+    "idle" | "connecting" | "active"
+  >("idle");
+  const pulseAnim = React.useRef(new Animated.Value(1)).current;
+
+  const startPulse = () => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.08, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+      ])
+    ).start();
+  };
+
+  const handleStartConsultation = () => {
+    setConsultationState("connecting");
+    startPulse();
+    speak("Conectando com um profissional de saúde. Por favor, aguarde um momento.");
+    setTimeout(() => {
+      setConsultationState("active");
+      speak("Conexão estabelecida! Um médico está disponível para te atender agora.");
+    }, 3000);
+  };
+
+  const handleEndConsultation = () => {
+    setConsultationState("idle");
+    pulseAnim.stopAnimation();
+    speak("Consulta encerrada. Obrigada por usar a Dosi. Cuide-se bem!");
+  };
+
+  const SERVICES = [
+    { icon: "video" as const, title: "Atendimento por vídeo", subtitle: "Fale com médicos e especialistas" },
+    { icon: "shield" as const, title: "Rápido e seguro", subtitle: "Sua saúde em boas mãos" },
+    { icon: "clock" as const, title: "Quando quiser", subtitle: "Disponível todos os dias" },
+  ];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -73,72 +79,117 @@ export default function TelemedicineScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Active consultation */}
+        {consultationState === "active" ? (
+          <View
+            style={[
+              styles.activeCard,
+              { backgroundColor: "#22C55E11", borderColor: "#22C55E44" },
+            ]}
+          >
+            <View style={[styles.activeDot, { backgroundColor: "#22C55E" }]} />
+            <View style={styles.activeText}>
+              <Text style={[styles.activeTitle, { color: colors.foreground }]}>
+                Consulta em andamento
+              </Text>
+              <Text style={[styles.activeSubtitle, { color: colors.mutedForeground }]}>
+                Dr. Carlos está disponível
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.endBtn}
+              onPress={handleEndConsultation}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.endBtnLabel}>Encerrar</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         {/* Hero */}
         <View style={styles.heroSection}>
           <Text style={[styles.heroTitle, { color: colors.foreground }]}>
             Fale com um profissional{"\n"}de saúde quando precisar.
           </Text>
-          <Image
-            source={require("@/assets/images/doctor.png")}
-            style={styles.doctorImage}
-            resizeMode="contain"
-          />
-        </View>
-
-        {/* Info card */}
-        <View
-          style={[
-            styles.infoCard,
-            {
-              backgroundColor: colors.card,
-              shadowColor: colors.cardShadow,
-            },
-          ]}
-        >
-          <View
-            style={[styles.infoIcon, { backgroundColor: colors.secondary }]}
-          >
-            <Feather name="video" size={22} color={colors.purple} />
-          </View>
-          <Text style={[styles.infoTitle, { color: colors.foreground }]}>
-            Atendimento por vídeo
-          </Text>
-          <Text style={[styles.infoBody, { color: colors.mutedForeground }]}>
-            Fale com médicos e especialistas
-          </Text>
+          <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
+            <Image
+              source={require("@/assets/images/doctor.png")}
+              style={styles.doctorImage}
+              resizeMode="contain"
+            />
+          </Animated.View>
         </View>
 
         {/* Services */}
-        <ServiceCard
-          icon="shield"
-          title="Rápido e seguro"
-          subtitle="Sua saúde em boas mãos"
-        />
-        <ServiceCard
-          icon="clock"
-          title="Quando quiser"
-          subtitle="Disponível todos os dias"
-        />
-        <ServiceCard
-          icon="users"
-          title="Especialistas"
-          subtitle="Médicos qualificados"
-        />
-        <ServiceCard
-          icon="lock"
-          title="Privacidade garantida"
-          subtitle="Suas informações são seguras"
-        />
+        {SERVICES.map((s) => (
+          <TouchableOpacity
+            key={s.title}
+            style={[
+              styles.serviceCard,
+              { backgroundColor: colors.card, shadowColor: colors.cardShadow },
+            ]}
+            onPress={() => speak(`${s.title}: ${s.subtitle}`)}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.serviceIcon, { backgroundColor: colors.secondary }]}>
+              <Feather name={s.icon} size={20} color={colors.purple} />
+            </View>
+            <View style={styles.serviceText}>
+              <Text style={[styles.serviceTitle, { color: colors.foreground }]}>
+                {s.title}
+              </Text>
+              <Text style={[styles.serviceSubtitle, { color: colors.mutedForeground }]}>
+                {s.subtitle}
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+          </TouchableOpacity>
+        ))}
 
         <View style={{ height: 20 }} />
 
-        <GlowButton
-          label="Iniciar consulta"
-          onPress={() => {}}
-          colors={["#FF4DA8", "#E91E8C"]}
-          glowColor="#FF4DA8"
-          icon={<Feather name="video" size={18} color="#fff" />}
-        />
+        {consultationState === "idle" ? (
+          <TouchableOpacity
+            onPress={handleStartConsultation}
+            activeOpacity={0.9}
+            style={styles.ctaWrapper}
+          >
+            <LinearGradient
+              colors={["#FF4DA8", "#E91E8C"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.cta}
+            >
+              <Feather name="video" size={20} color="#fff" />
+              <Text style={styles.ctaLabel}>Iniciar consulta</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        ) : consultationState === "connecting" ? (
+          <View style={[styles.connectingCard, { backgroundColor: colors.card }]}>
+            <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
+              <View style={[styles.connectingDot, { backgroundColor: colors.purple }]} />
+            </Animated.View>
+            <Text style={[styles.connectingText, { color: colors.foreground }]}>
+              Conectando com um médico...
+            </Text>
+          </View>
+        ) : (
+          <TouchableOpacity
+            onPress={handleEndConsultation}
+            activeOpacity={0.9}
+            style={styles.ctaWrapper}
+          >
+            <LinearGradient
+              colors={["#EF4444", "#DC2626"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.cta}
+            >
+              <Feather name="phone-off" size={20} color="#fff" />
+              <Text style={styles.ctaLabel}>Encerrar consulta</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
 
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -147,9 +198,7 @@ export default function TelemedicineScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -164,56 +213,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-  },
-  heroSection: {
+  headerTitle: { flex: 1, fontSize: 18, fontWeight: "700", textAlign: "center" },
+  scrollContent: { paddingHorizontal: 20 },
+  activeCard: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 16,
-    gap: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    marginBottom: 16,
+    gap: 10,
   },
-  heroTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    textAlign: "center",
-    lineHeight: 28,
+  activeDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
-  doctorImage: {
-    width: 200,
-    height: 200,
+  activeText: { flex: 1 },
+  activeTitle: { fontSize: 14, fontWeight: "700" },
+  activeSubtitle: { fontSize: 12 },
+  endBtn: {
+    backgroundColor: "#EF444422",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
   },
-  infoCard: {
-    borderRadius: 24,
-    padding: 20,
-    alignItems: "center",
-    marginBottom: 14,
-    gap: 8,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  infoIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  infoTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  infoBody: {
-    fontSize: 13,
-    textAlign: "center",
-  },
+  endBtnLabel: { fontSize: 13, fontWeight: "600", color: "#EF4444" },
+  heroSection: { alignItems: "center", paddingVertical: 16, gap: 16 },
+  heroTitle: { fontSize: 20, fontWeight: "700", textAlign: "center", lineHeight: 28 },
+  doctorImage: { width: 200, height: 200 },
   serviceCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -233,15 +261,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  serviceText: {
-    flex: 1,
+  serviceText: { flex: 1 },
+  serviceTitle: { fontSize: 15, fontWeight: "700" },
+  serviceSubtitle: { fontSize: 12, marginTop: 2 },
+  ctaWrapper: { borderRadius: 50, overflow: "hidden" },
+  cta: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 18,
+    paddingHorizontal: 24,
+    gap: 10,
+    shadowColor: "#FF4DA8",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    elevation: 10,
   },
-  serviceTitle: {
-    fontSize: 15,
-    fontWeight: "700",
+  ctaLabel: { fontSize: 17, fontWeight: "700", color: "#fff" },
+  connectingCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    borderRadius: 20,
+    padding: 20,
   },
-  serviceSubtitle: {
-    fontSize: 12,
-    marginTop: 2,
-  },
+  connectingDot: { width: 14, height: 14, borderRadius: 7 },
+  connectingText: { fontSize: 16, fontWeight: "600" },
 });

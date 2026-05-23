@@ -42,10 +42,19 @@ function RootLayoutNav() {
       />
       <Stack.Screen
         name="voice"
-        options={{
-          headerShown: false,
-          presentation: "modal",
-        }}
+        options={{ headerShown: false, presentation: "modal" }}
+      />
+      <Stack.Screen
+        name="achievements"
+        options={{ headerShown: false, presentation: "card" }}
+      />
+      <Stack.Screen
+        name="reminders"
+        options={{ headerShown: false, presentation: "card" }}
+      />
+      <Stack.Screen
+        name="caregiver"
+        options={{ headerShown: false, presentation: "card" }}
       />
     </Stack>
   );

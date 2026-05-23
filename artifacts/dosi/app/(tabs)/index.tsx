@@ -33,13 +33,15 @@ export default function HomeScreen() {
   const checkScale = useRef(new Animated.Value(1)).current;
 
   const handleMarkTaken = () => {
-    if (!nextDose) return;
+    if (!nextDose || nextDose.taken) return;
     Animated.sequence([
       Animated.spring(checkScale, { toValue: 1.15, useNativeDriver: true, speed: 60 }),
       Animated.spring(checkScale, { toValue: 1, useNativeDriver: true, speed: 40 }),
     ]).start(() => {
       markTaken(nextDose.id);
-      speak(`Parabéns! Você registrou sua dose de ${nextDose.name}. Continue assim! Você está cuidando muito bem da sua saúde.`);
+      speak(
+        `Parabéns! Você registrou sua dose de ${nextDose.name}. Continue assim! Você está cuidando muito bem da sua saúde.`
+      );
     });
   };
 
@@ -55,6 +57,42 @@ export default function HomeScreen() {
       ? `Você tem ${totalDoses - takenDoses} doses restantes hoje. Sua próxima dose é de ${nextDose.name} às ${nextDose.time}.`
       : "Você completou todas as suas doses hoje! Parabéns!"
   }`;
+
+  const FEATURES = [
+    {
+      label: "Fale ou escute",
+      icon: "mic" as const,
+      onPress: () => router.push("/voice"),
+    },
+    {
+      label: "Lembretes inteligentes",
+      icon: "bell" as const,
+      onPress: () => router.push("/reminders"),
+    },
+    {
+      label: "Convide um cuidador",
+      icon: "users" as const,
+      onPress: () => router.push("/caregiver"),
+    },
+    {
+      label: "Seguro e privado",
+      icon: "shield" as const,
+      onPress: () =>
+        speak(
+          "Seus dados são completamente seguros e privados. A Dosi nunca compartilha suas informações sem sua permissão."
+        ),
+    },
+    {
+      label: "Conquistas",
+      icon: "award" as const,
+      onPress: () => router.push("/achievements"),
+    },
+    {
+      label: "Precisa de ajuda?",
+      icon: "help-circle" as const,
+      onPress: () => router.push("/voice"),
+    },
+  ];
 
   return (
     <ScrollView
@@ -119,27 +157,39 @@ export default function HomeScreen() {
             Próxima dose
           </Text>
 
-          <View style={styles.doseRow}>
-            <View style={styles.doseInfo}>
-              <View style={styles.timeRow}>
-                <Feather name="moon" size={18} color={colors.purpleLight} />
-                <Text style={[styles.doseTime, { color: colors.foreground }]}>
-                  {nextDose.time}
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={() =>
+              router.push({
+                pathname: "/medication-details",
+                params: { id: nextDose.id },
+              })
+            }
+          >
+            <View style={styles.doseRow}>
+              <View style={styles.doseInfo}>
+                <View style={styles.timeRow}>
+                  <Feather name="moon" size={18} color={colors.purpleLight} />
+                  <Text style={[styles.doseTime, { color: colors.foreground }]}>
+                    {nextDose.time}
+                  </Text>
+                </View>
+                <Text style={[styles.doseName, { color: colors.foreground }]}>
+                  {nextDose.name}
+                </Text>
+                <Text
+                  style={[styles.doseQty, { color: colors.mutedForeground }]}
+                >
+                  {nextDose.quantity}
                 </Text>
               </View>
-              <Text style={[styles.doseName, { color: colors.foreground }]}>
-                {nextDose.name}
-              </Text>
-              <Text style={[styles.doseQty, { color: colors.mutedForeground }]}>
-                {nextDose.quantity}
-              </Text>
+              <Image
+                source={require("@/assets/images/pill_white.png")}
+                style={styles.pillImage}
+                resizeMode="contain"
+              />
             </View>
-            <Image
-              source={require("@/assets/images/pill_white.png")}
-              style={styles.pillImage}
-              resizeMode="contain"
-            />
-          </View>
+          </TouchableOpacity>
 
           <VoiceButton
             label="Ouvir instruções"
@@ -198,10 +248,14 @@ export default function HomeScreen() {
       >
         <View style={styles.progressHeader}>
           <View>
-            <Text style={[styles.progressTitle, { color: colors.foreground }]}>
+            <Text
+              style={[styles.progressTitle, { color: colors.foreground }]}
+            >
               Progresso de hoje
             </Text>
-            <Text style={[styles.progressSub, { color: colors.mutedForeground }]}>
+            <Text
+              style={[styles.progressSub, { color: colors.mutedForeground }]}
+            >
               {takenDoses} de {totalDoses} doses tomadas
             </Text>
           </View>
@@ -209,7 +263,10 @@ export default function HomeScreen() {
         </View>
 
         <View
-          style={[styles.progressBarBg, { backgroundColor: colors.progressBg }]}
+          style={[
+            styles.progressBarBg,
+            { backgroundColor: colors.progressBg },
+          ]}
         >
           <View
             style={[
@@ -222,7 +279,9 @@ export default function HomeScreen() {
           />
         </View>
 
-        <Text style={[styles.remainingText, { color: colors.mutedForeground }]}>
+        <Text
+          style={[styles.remainingText, { color: colors.mutedForeground }]}
+        >
           Faltam {totalDoses - takenDoses} doses para hoje.
         </Text>
       </View>
@@ -237,9 +296,14 @@ export default function HomeScreen() {
               { backgroundColor: colors.card, shadowColor: colors.cardShadow },
             ]}
             activeOpacity={0.8}
-            onPress={() => {}}
+            onPress={f.onPress}
           >
-            <View style={[styles.featureIcon, { backgroundColor: colors.secondary }]}>
+            <View
+              style={[
+                styles.featureIcon,
+                { backgroundColor: colors.secondary },
+              ]}
+            >
               <Feather name={f.icon} size={22} color={colors.purple} />
             </View>
             <Text
@@ -269,15 +333,6 @@ export default function HomeScreen() {
     </ScrollView>
   );
 }
-
-const FEATURES = [
-  { label: "Fale ou escute", icon: "mic" as const },
-  { label: "Lembretes inteligentes", icon: "bell" as const },
-  { label: "Convide um cuidador", icon: "users" as const },
-  { label: "Seguro e privado", icon: "shield" as const },
-  { label: "Conquistas", icon: "award" as const },
-  { label: "Precisa de ajuda?", icon: "help-circle" as const },
-];
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
@@ -333,13 +388,23 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   doseInfo: { flex: 1 },
-  timeRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
+  timeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 4,
+  },
   doseTime: { fontSize: 48, fontWeight: "800", letterSpacing: -2, lineHeight: 56 },
   doseName: { fontSize: 16, fontWeight: "700", marginTop: 4 },
   doseQty: { fontSize: 13, marginTop: 2 },
   pillImage: { width: 80, height: 80, marginLeft: 8 },
   btn: { marginTop: 4 },
-  allDoneText: { fontSize: 16, fontWeight: "600", textAlign: "center", paddingVertical: 8 },
+  allDoneText: {
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "center",
+    paddingVertical: 8,
+  },
   progressCard: {
     borderRadius: 24,
     padding: 20,
@@ -360,7 +425,12 @@ const styles = StyleSheet.create({
   progressBarBg: { height: 8, borderRadius: 4, overflow: "hidden" },
   progressBarFill: { height: 8, borderRadius: 4 },
   remainingText: { fontSize: 13 },
-  featureGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 24 },
+  featureGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginBottom: 24,
+  },
   featureItem: {
     width: "30%",
     flex: 1,
@@ -381,8 +451,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  featureLabel: { fontSize: 11, fontWeight: "600", textAlign: "center", lineHeight: 14 },
-  tagline: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 8 },
+  featureLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    textAlign: "center",
+    lineHeight: 14,
+  },
+  tagline: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: 8,
+  },
   taglineText: { flex: 1 },
   taglineMain: { fontSize: 16, fontWeight: "700", marginBottom: 4 },
   taglineSub: { fontSize: 13, lineHeight: 18 },
