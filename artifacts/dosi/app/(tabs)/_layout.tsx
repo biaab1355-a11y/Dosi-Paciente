@@ -28,7 +28,7 @@ export default function TabLayout() {
   const handleTabPress = useCallback(
     (key: string) => {
       if (key === "voice") {
-        router.push("/telemedicine");
+        router.push("/voice");
         return;
       }
       const route = TAB_ROUTES[key];

@@ -13,7 +13,10 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlowButton } from "@/components/GlowButton";
+import { VoiceButton } from "@/components/VoiceButton";
+import { VoiceWave } from "@/components/VoiceWave";
 import { useMedications } from "@/context/MedicationsContext";
+import { useSpeechContext } from "@/context/SpeechContext";
 import { useColors } from "@/hooks/useColors";
 
 interface InstructionCardProps {
@@ -21,40 +24,57 @@ interface InstructionCardProps {
   iconBg: string;
   title: string;
   text: string;
+  speechText: string;
 }
 
-function InstructionCard({ icon, iconBg, title, text }: InstructionCardProps) {
+function InstructionCard({
+  icon,
+  iconBg,
+  title,
+  text,
+  speechText,
+}: InstructionCardProps) {
   const colors = useColors();
+  const { state, speak, stop, currentText } = useSpeechContext();
+  const isThisPlaying = state === "playing" && currentText === speechText;
+
   return (
     <View
       style={[
         styles.instructionCard,
-        {
-          backgroundColor: colors.card,
-          shadowColor: colors.cardShadow,
-        },
+        { backgroundColor: colors.card, shadowColor: colors.cardShadow },
       ]}
     >
       <View style={[styles.instructionIcon, { backgroundColor: iconBg }]}>
         <Feather name={icon} size={20} color="#fff" />
       </View>
       <View style={styles.instructionText}>
-        <Text
-          style={[styles.instructionTitle, { color: colors.foreground }]}
-        >
+        <Text style={[styles.instructionTitle, { color: colors.foreground }]}>
           {title}
         </Text>
-        <Text
-          style={[styles.instructionBody, { color: colors.mutedForeground }]}
-        >
+        <Text style={[styles.instructionBody, { color: colors.mutedForeground }]}>
           {text}
         </Text>
       </View>
       <TouchableOpacity
-        style={[styles.speakerBtn, { backgroundColor: colors.secondary }]}
+        onPress={() => (isThisPlaying ? stop() : speak(speechText))}
+        style={[
+          styles.speakerBtn,
+          {
+            backgroundColor: isThisPlaying ? colors.purple : colors.secondary,
+            shadowColor: isThisPlaying ? colors.purple : "transparent",
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.4,
+            shadowRadius: 8,
+          },
+        ]}
         activeOpacity={0.8}
       >
-        <Feather name="volume-2" size={16} color={colors.purple} />
+        {isThisPlaying ? (
+          <VoiceWave isPlaying height={14} barCount={3} color="#fff" />
+        ) : (
+          <Feather name="volume-2" size={16} color={colors.purple} />
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -65,6 +85,7 @@ export default function MedicationDetailsScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { medications, markTaken } = useMedications();
+  const { speak, state, currentText, stop } = useSpeechContext();
 
   const medication = medications.find((m) => m.id === id) ?? medications[0];
   const topPad = Platform.OS === "web" ? 67 : insets.top + 8;
@@ -72,10 +93,17 @@ export default function MedicationDetailsScreen() {
   if (!medication) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.foreground }}>Medicamento não encontrado</Text>
+        <Text style={{ color: colors.foreground }}>
+          Medicamento não encontrado
+        </Text>
       </View>
     );
   }
+
+  const fullSpeechText = `${medication.name}, ${medication.quantity}. Como tomar: ${medication.instructions}. Melhor horário: ${medication.bestTime}. Atenção: ${medication.warning}.`;
+
+  const headerSpeechText = `Detalhes de ${medication.name}. Este medicamento é tomado ${medication.quantity}. ${medication.instructions}`;
+  const isHeaderPlaying = state === "playing" && currentText === headerSpeechText;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -91,10 +119,22 @@ export default function MedicationDetailsScreen() {
           Detalhes do medicamento
         </Text>
         <TouchableOpacity
-          style={[styles.backBtn, { backgroundColor: colors.card }]}
+          onPress={() =>
+            isHeaderPlaying ? stop() : speak(headerSpeechText)
+          }
+          style={[
+            styles.backBtn,
+            {
+              backgroundColor: isHeaderPlaying ? colors.purple : colors.card,
+            },
+          ]}
           activeOpacity={0.8}
         >
-          <Feather name="volume-2" size={20} color={colors.purple} />
+          {isHeaderPlaying ? (
+            <VoiceWave isPlaying height={14} barCount={3} color="#fff" />
+          ) : (
+            <Feather name="volume-2" size={20} color={colors.purple} />
+          )}
         </TouchableOpacity>
       </View>
 
@@ -117,34 +157,36 @@ export default function MedicationDetailsScreen() {
           </Text>
         </View>
 
-        {/* Instruction Cards */}
+        {/* Instruction Cards with per-card audio */}
         <InstructionCard
           icon="droplet"
           iconBg={colors.purpleLight}
           title="Como tomar"
           text={medication.instructions}
+          speechText={`Como tomar: ${medication.instructions}`}
         />
         <InstructionCard
           icon="clock"
           iconBg={colors.skyBlue}
           title="Melhor horário"
           text={medication.bestTime}
+          speechText={`Melhor horário: ${medication.bestTime}`}
         />
         <InstructionCard
           icon="alert-circle"
           iconBg={colors.warningOrange}
           title="Atenção"
           text={medication.warning}
+          speechText={`Atenção: ${medication.warning}`}
         />
 
         <View style={{ height: 16 }} />
 
-        <GlowButton
+        <VoiceButton
           label="Ouvir tudo"
-          onPress={() => {}}
-          colors={["#9333EA", "#7B2FBE"]}
+          text={fullSpeechText}
+          gradColors={["#9333EA", "#7B2FBE"]}
           glowColor="#7B2FBE"
-          icon={<Feather name="volume-2" size={18} color="#fff" />}
         />
 
         {!medication.taken && (
@@ -152,6 +194,9 @@ export default function MedicationDetailsScreen() {
             label="Já tomei esta dose"
             onPress={() => {
               markTaken(medication.id);
+              speak(
+                `Parabéns! Você registrou sua dose de ${medication.name}. Continue cuidando da sua saúde!`
+              );
               router.back();
             }}
             colors={["#FF4DA8", "#E91E8C"]}
@@ -168,9 +213,7 @@ export default function MedicationDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -191,28 +234,15 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "center",
   },
-  scrollContent: {
-    paddingHorizontal: 20,
-  },
+  scrollContent: { paddingHorizontal: 20 },
   pillHero: {
     alignItems: "center",
     paddingVertical: 32,
     gap: 8,
   },
-  pillImage: {
-    width: 140,
-    height: 140,
-    marginBottom: 8,
-  },
-  medName: {
-    fontSize: 22,
-    fontWeight: "800",
-    textAlign: "center",
-  },
-  medQty: {
-    fontSize: 14,
-    textAlign: "center",
-  },
+  pillImage: { width: 140, height: 140, marginBottom: 8 },
+  medName: { fontSize: 22, fontWeight: "800", textAlign: "center" },
+  medQty: { fontSize: 14, textAlign: "center" },
   instructionCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -232,18 +262,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  instructionText: {
-    flex: 1,
-  },
-  instructionTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: 2,
-  },
-  instructionBody: {
-    fontSize: 12,
-    lineHeight: 16,
-  },
+  instructionText: { flex: 1 },
+  instructionTitle: { fontSize: 14, fontWeight: "700", marginBottom: 2 },
+  instructionBody: { fontSize: 12, lineHeight: 16 },
   speakerBtn: {
     width: 36,
     height: 36,

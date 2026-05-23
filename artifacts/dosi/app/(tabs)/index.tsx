@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useRef } from "react";
 import {
@@ -17,8 +16,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Mascot } from "@/components/Mascot";
 import { GlowButton } from "@/components/GlowButton";
+import { VoiceButton } from "@/components/VoiceButton";
 import { ProgressRing } from "@/components/ProgressRing";
 import { useMedications } from "@/context/MedicationsContext";
+import { useSpeechContext } from "@/context/SpeechContext";
 import { useTheme } from "@/context/ThemeContextExport";
 import { useColors } from "@/hooks/useColors";
 
@@ -27,30 +28,33 @@ export default function HomeScreen() {
   const { isDark, toggleTheme } = useTheme();
   const { medications, markTaken, nextDose, takenDoses, totalDoses } =
     useMedications();
+  const { speak } = useSpeechContext();
   const insets = useSafeAreaInsets();
   const checkScale = useRef(new Animated.Value(1)).current;
 
   const handleMarkTaken = () => {
     if (!nextDose) return;
     Animated.sequence([
-      Animated.spring(checkScale, {
-        toValue: 1.15,
-        useNativeDriver: true,
-        speed: 60,
-      }),
-      Animated.spring(checkScale, {
-        toValue: 1,
-        useNativeDriver: true,
-        speed: 40,
-      }),
-    ]).start(() => markTaken(nextDose.id));
+      Animated.spring(checkScale, { toValue: 1.15, useNativeDriver: true, speed: 60 }),
+      Animated.spring(checkScale, { toValue: 1, useNativeDriver: true, speed: 40 }),
+    ]).start(() => {
+      markTaken(nextDose.id);
+      speak(`Parabéns! Você registrou sua dose de ${nextDose.name}. Continue assim! Você está cuidando muito bem da sua saúde.`);
+    });
   };
 
   const progress = totalDoses > 0 ? takenDoses / totalDoses : 0;
-  const topPad =
-    Platform.OS === "web"
-      ? 67
-      : insets.top + 8;
+  const topPad = Platform.OS === "web" ? 67 : insets.top + 8;
+
+  const nextDoseText = nextDose
+    ? `Sua próxima dose é de ${nextDose.name}, ${nextDose.quantity}, às ${nextDose.time.replace(":", " horas e ")} minutos. ${nextDose.instructions}`
+    : "Parabéns! Você tomou todas as suas doses de hoje. Continue assim!";
+
+  const greetingText = `Olá, Melinda! Eu sou a Dosi, sua assistente de saúde. ${
+    nextDose
+      ? `Você tem ${totalDoses - takenDoses} doses restantes hoje. Sua próxima dose é de ${nextDose.name} às ${nextDose.time}.`
+      : "Você completou todas as suas doses hoje! Parabéns!"
+  }`;
 
   return (
     <ScrollView
@@ -89,6 +93,16 @@ export default function HomeScreen() {
           <Text style={[styles.subGreeting, { color: colors.mutedForeground }]}>
             Vamos cuidar da sua saúde hoje.
           </Text>
+          <TouchableOpacity
+            style={[styles.greetingVoice, { backgroundColor: colors.secondary }]}
+            onPress={() => speak(greetingText)}
+            activeOpacity={0.8}
+          >
+            <Feather name="volume-2" size={14} color={colors.purple} />
+            <Text style={[styles.greetingVoiceLabel, { color: colors.purple }]}>
+              Ouvir
+            </Text>
+          </TouchableOpacity>
         </View>
         <Mascot size={100} />
       </View>
@@ -98,10 +112,7 @@ export default function HomeScreen() {
         <View
           style={[
             styles.doseCard,
-            {
-              backgroundColor: colors.card,
-              shadowColor: colors.cardShadow,
-            },
+            { backgroundColor: colors.card, shadowColor: colors.cardShadow },
           ]}
         >
           <Text style={[styles.sectionTitle, { color: colors.purple }]}>
@@ -119,9 +130,7 @@ export default function HomeScreen() {
               <Text style={[styles.doseName, { color: colors.foreground }]}>
                 {nextDose.name}
               </Text>
-              <Text
-                style={[styles.doseQty, { color: colors.mutedForeground }]}
-              >
+              <Text style={[styles.doseQty, { color: colors.mutedForeground }]}>
                 {nextDose.quantity}
               </Text>
             </View>
@@ -132,12 +141,11 @@ export default function HomeScreen() {
             />
           </View>
 
-          <GlowButton
+          <VoiceButton
             label="Ouvir instruções"
-            onPress={() => router.push({ pathname: "/medication-details", params: { id: nextDose.id } })}
-            colors={["#9333EA", "#7B2FBE"]}
+            text={nextDoseText}
+            gradColors={["#9333EA", "#7B2FBE"]}
             glowColor="#7B2FBE"
-            icon={<Feather name="volume-2" size={18} color="#fff" />}
             style={styles.btn}
           />
 
@@ -172,6 +180,12 @@ export default function HomeScreen() {
           <Text style={[styles.allDoneText, { color: colors.successGreen }]}>
             Todas as doses de hoje foram tomadas!
           </Text>
+          <VoiceButton
+            label="Ouvir resumo"
+            text="Parabéns, Melinda! Você tomou todas as suas doses de hoje. Continue assim! Sua saúde agradece."
+            gradColors={["#22C55E", "#16A34A"]}
+            glowColor="#22C55E"
+          />
         </View>
       )}
 
@@ -179,22 +193,15 @@ export default function HomeScreen() {
       <View
         style={[
           styles.progressCard,
-          {
-            backgroundColor: colors.card,
-            shadowColor: colors.cardShadow,
-          },
+          { backgroundColor: colors.card, shadowColor: colors.cardShadow },
         ]}
       >
         <View style={styles.progressHeader}>
           <View>
-            <Text
-              style={[styles.progressTitle, { color: colors.foreground }]}
-            >
+            <Text style={[styles.progressTitle, { color: colors.foreground }]}>
               Progresso de hoje
             </Text>
-            <Text
-              style={[styles.progressSub, { color: colors.mutedForeground }]}
-            >
+            <Text style={[styles.progressSub, { color: colors.mutedForeground }]}>
               {takenDoses} de {totalDoses} doses tomadas
             </Text>
           </View>
@@ -202,12 +209,9 @@ export default function HomeScreen() {
         </View>
 
         <View
-          style={[
-            styles.progressBarBg,
-            { backgroundColor: colors.progressBg },
-          ]}
+          style={[styles.progressBarBg, { backgroundColor: colors.progressBg }]}
         >
-          <Animated.View
+          <View
             style={[
               styles.progressBarFill,
               {
@@ -233,14 +237,9 @@ export default function HomeScreen() {
               { backgroundColor: colors.card, shadowColor: colors.cardShadow },
             ]}
             activeOpacity={0.8}
-            onPress={f.onPress ? f.onPress : undefined}
+            onPress={() => {}}
           >
-            <View
-              style={[
-                styles.featureIcon,
-                { backgroundColor: colors.secondary },
-              ]}
-            >
+            <View style={[styles.featureIcon, { backgroundColor: colors.secondary }]}>
               <Feather name={f.icon} size={22} color={colors.purple} />
             </View>
             <Text
@@ -281,52 +280,37 @@ const FEATURES = [
 ];
 
 const styles = StyleSheet.create({
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: 32,
-  },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 20,
   },
-  logoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  logo: {
-    fontSize: 28,
-    fontWeight: "800",
-    letterSpacing: -0.5,
-  },
-  headerRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
+  logoRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  logo: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5 },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 4 },
   greetingRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 20,
   },
-  greetingText: {
-    flex: 1,
+  greetingText: { flex: 1, gap: 4 },
+  greeting: { fontSize: 26, fontWeight: "800", marginBottom: 2 },
+  subGreeting: { fontSize: 14, lineHeight: 20 },
+  greetingVoice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    alignSelf: "flex-start",
+    marginTop: 4,
   },
-  greeting: {
-    fontSize: 26,
-    fontWeight: "800",
-    marginBottom: 4,
-  },
-  subGreeting: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
+  greetingVoiceLabel: { fontSize: 12, fontWeight: "600" },
   doseCard: {
     borderRadius: 24,
     padding: 20,
@@ -348,44 +332,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  doseInfo: {
-    flex: 1,
-  },
-  timeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 4,
-  },
-  doseTime: {
-    fontSize: 48,
-    fontWeight: "800",
-    letterSpacing: -2,
-    lineHeight: 56,
-  },
-  doseName: {
-    fontSize: 16,
-    fontWeight: "700",
-    marginTop: 4,
-  },
-  doseQty: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  pillImage: {
-    width: 80,
-    height: 80,
-    marginLeft: 8,
-  },
-  btn: {
-    marginTop: 4,
-  },
-  allDoneText: {
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
-    paddingVertical: 8,
-  },
+  doseInfo: { flex: 1 },
+  timeRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
+  doseTime: { fontSize: 48, fontWeight: "800", letterSpacing: -2, lineHeight: 56 },
+  doseName: { fontSize: 16, fontWeight: "700", marginTop: 4 },
+  doseQty: { fontSize: 13, marginTop: 2 },
+  pillImage: { width: 80, height: 80, marginLeft: 8 },
+  btn: { marginTop: 4 },
+  allDoneText: { fontSize: 16, fontWeight: "600", textAlign: "center", paddingVertical: 8 },
   progressCard: {
     borderRadius: 24,
     padding: 20,
@@ -401,32 +355,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  progressTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  progressSub: {
-    fontSize: 13,
-  },
-  progressBarBg: {
-    height: 8,
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressBarFill: {
-    height: 8,
-    borderRadius: 4,
-  },
-  remainingText: {
-    fontSize: 13,
-  },
-  featureGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    marginBottom: 24,
-  },
+  progressTitle: { fontSize: 16, fontWeight: "700", marginBottom: 4 },
+  progressSub: { fontSize: 13 },
+  progressBarBg: { height: 8, borderRadius: 4, overflow: "hidden" },
+  progressBarFill: { height: 8, borderRadius: 4 },
+  remainingText: { fontSize: 13 },
+  featureGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 24 },
   featureItem: {
     width: "30%",
     flex: 1,
@@ -447,28 +381,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  featureLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    textAlign: "center",
-    lineHeight: 14,
-  },
-  tagline: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    marginBottom: 8,
-  },
-  taglineText: {
-    flex: 1,
-  },
-  taglineMain: {
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 4,
-  },
-  taglineSub: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
+  featureLabel: { fontSize: 11, fontWeight: "600", textAlign: "center", lineHeight: 14 },
+  tagline: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 8 },
+  taglineText: { flex: 1 },
+  taglineMain: { fontSize: 16, fontWeight: "700", marginBottom: 4 },
+  taglineSub: { fontSize: 13, lineHeight: 18 },
 });

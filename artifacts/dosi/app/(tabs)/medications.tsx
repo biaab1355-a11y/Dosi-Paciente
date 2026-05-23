@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useRef } from "react";
 import {
@@ -13,7 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GlowButton } from "@/components/GlowButton";
+import { VoiceButton } from "@/components/VoiceButton";
 import { useMedications } from "@/context/MedicationsContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -38,16 +37,8 @@ function MedicationRow({
 
   const handleToggle = () => {
     Animated.sequence([
-      Animated.spring(checkScale, {
-        toValue: 1.2,
-        useNativeDriver: true,
-        speed: 60,
-      }),
-      Animated.spring(checkScale, {
-        toValue: 1,
-        useNativeDriver: true,
-        speed: 40,
-      }),
+      Animated.spring(checkScale, { toValue: 1.2, useNativeDriver: true, speed: 60 }),
+      Animated.spring(checkScale, { toValue: 1, useNativeDriver: true, speed: 40 }),
     ]).start(onToggle);
   };
 
@@ -110,9 +101,7 @@ function MedicationRow({
           ]}
           activeOpacity={0.8}
         >
-          {medication.taken && (
-            <Feather name="check" size={14} color="#fff" />
-          )}
+          {medication.taken && <Feather name="check" size={14} color="#fff" />}
         </TouchableOpacity>
       </Animated.View>
     </TouchableOpacity>
@@ -125,13 +114,14 @@ export default function MedicationsScreen() {
   const insets = useSafeAreaInsets();
   const topPad = Platform.OS === "web" ? 67 : insets.top + 8;
 
-  const groupedByTime = medications.reduce<
-    Record<string, typeof medications>
-  >((acc, med) => {
-    if (!acc[med.time]) acc[med.time] = [];
-    acc[med.time]!.push(med);
-    return acc;
-  }, {});
+  const groupedByTime = medications.reduce<Record<string, typeof medications>>(
+    (acc, med) => {
+      if (!acc[med.time]) acc[med.time] = [];
+      acc[med.time]!.push(med);
+      return acc;
+    },
+    {}
+  );
 
   const now = new Date();
   const dateStr = now.toLocaleDateString("pt-BR", {
@@ -139,6 +129,15 @@ export default function MedicationsScreen() {
     day: "numeric",
     month: "long",
   });
+
+  const allDosesText = medications
+    .map(
+      (m) =>
+        `Às ${m.time.replace(":", " horas e ")} minutos: ${m.name}, ${m.quantity}. ${m.instructions}`
+    )
+    .join(". ");
+
+  const fullSpeechText = `Aqui estão todas as suas doses de hoje. ${allDosesText}`;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -182,12 +181,11 @@ export default function MedicationsScreen() {
 
         <View style={{ height: 16 }} />
 
-        <GlowButton
+        <VoiceButton
           label="Ouvir todas as doses"
-          onPress={() => {}}
-          colors={["#9333EA", "#7B2FBE"]}
+          text={fullSpeechText}
+          gradColors={["#9333EA", "#7B2FBE"]}
           glowColor="#7B2FBE"
-          icon={<Feather name="volume-2" size={18} color="#fff" />}
         />
 
         <View style={{ height: 100 }} />
@@ -197,32 +195,13 @@ export default function MedicationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  headerContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: "800",
-    marginBottom: 4,
-  },
-  headerDate: {
-    fontSize: 13,
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-  },
-  timeGroup: {
-    marginBottom: 20,
-  },
-  timeLabel: {
-    fontSize: 16,
-    fontWeight: "800",
-    marginBottom: 10,
-  },
+  container: { flex: 1 },
+  headerContainer: { paddingHorizontal: 20, paddingBottom: 16 },
+  headerTitle: { fontSize: 22, fontWeight: "800", marginBottom: 4 },
+  headerDate: { fontSize: 13 },
+  scrollContent: { paddingHorizontal: 20 },
+  timeGroup: { marginBottom: 20 },
+  timeLabel: { fontSize: 16, fontWeight: "800", marginBottom: 10 },
   medRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -242,17 +221,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  medInfo: {
-    flex: 1,
-  },
-  medName: {
-    fontSize: 15,
-    fontWeight: "700",
-    marginBottom: 2,
-  },
-  medQty: {
-    fontSize: 12,
-  },
+  medInfo: { flex: 1 },
+  medName: { fontSize: 15, fontWeight: "700", marginBottom: 2 },
+  medQty: { fontSize: 12 },
   checkBtn: {
     width: 32,
     height: 32,

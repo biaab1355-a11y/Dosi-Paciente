@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/context/ThemeContextExport";
 import { MedicationsProvider } from "@/context/MedicationsContext";
+import { SpeechProvider } from "@/context/SpeechContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -37,6 +38,13 @@ function RootLayoutNav() {
         options={{
           headerShown: false,
           presentation: "card",
+        }}
+      />
+      <Stack.Screen
+        name="voice"
+        options={{
+          headerShown: false,
+          presentation: "modal",
         }}
       />
     </Stack>
@@ -65,11 +73,13 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
             <MedicationsProvider>
-              <GestureHandlerRootView style={{ flex: 1 }}>
-                <KeyboardProvider>
-                  <RootLayoutNav />
-                </KeyboardProvider>
-              </GestureHandlerRootView>
+              <SpeechProvider>
+                <GestureHandlerRootView style={{ flex: 1 }}>
+                  <KeyboardProvider>
+                    <RootLayoutNav />
+                  </KeyboardProvider>
+                </GestureHandlerRootView>
+              </SpeechProvider>
             </MedicationsProvider>
           </ThemeProvider>
         </QueryClientProvider>
